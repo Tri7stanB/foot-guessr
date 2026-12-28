@@ -28,7 +28,8 @@ src/app/
   core/
     models/     interfaces TS miroir des entités JPA (Player, Club, Contract)
     services/   PlayerService : appels HTTP vers /api/players
-  app.component.*   page unique, à faire évoluer en jeu
+    scoring.ts  barème des points (coût des indices, mode Difficile)
+  app.component.*   page unique : partie de 10 joueurs
   app.config.ts     providers (router, HttpClient)
   app.routes.ts     routes (vide pour l'instant)
 src/environments/

@@ -75,3 +75,23 @@ dd {
   flex-direction: column;
   align-items: center;
 }
+
+#score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-bottom: 1rem;
+  justify-content: center;
+}
+
+#final-score,
+#rules,
+.verification,
+.error {
+  text-align: center;
+}
+
+#next-round {
+  display: block;
+  margin: 0 auto 2rem;
+}
