@@ -49,6 +49,7 @@ dd {
 
 #new-player {
   display: flex;
+  gap: 0.5rem;
   margin-bottom: 1rem;
   justify-content: center;
 }
@@ -89,6 +90,16 @@ dd {
 .verification,
 .error {
   text-align: center;
+}
+
+#daily-recap {
+  padding: 0;
+  list-style: none;
+}
+
+// Conserve les retours à la ligne du résultat à copier à la main
+#share-message {
+  white-space: pre-line;
 }
 
 #next-round {

@@ -27,9 +27,10 @@ npm test
 src/app/
   core/
     models/     interfaces TS miroir des entités JPA (Player, Club, Contract)
-    services/   PlayerService : appels HTTP vers /api/players
+    services/   appels HTTP (PlayerService), meilleur score et défi en cours (localStorage)
+    daily.ts    défi du jour : résultat à partager, compte à rebours
     scoring.ts  barème des points (coût des indices, mode Difficile)
-  app.component.*   page unique : partie de 10 joueurs
+  app.component.*   page unique : partie libre de 10 joueurs, défi du jour de 5 joueurs
   app.config.ts     providers (router, HttpClient)
   app.routes.ts     routes (vide pour l'instant)
 src/environments/
@@ -42,3 +43,4 @@ src/environments/
 | ------- | --------------------- | -------- |
 | GET     | `/api/players/random` | `Player` |
 | GET     | `/api/players/{id}`   | `Player` |
+| GET     | `/api/daily`          | `DailyChallenge` |

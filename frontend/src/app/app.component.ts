@@ -1,7 +1,8 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 
-import { Player } from './core/models';
+import { formatCountdown, scoreSquare, shareText } from './core/daily';
+import { DailyChallenge, Player } from './core/models';
 import {
   INFO_COSTS,
   WRONG_GUESS_COST,
@@ -10,6 +11,7 @@ import {
   remainingPoints,
 } from './core/scoring';
 import { BestScoreService } from './core/services/best-score.service';
+import { DailyProgressService } from './core/services/daily-progress.service';
 import { PlayerService } from './core/services/player.service';
 
 const ROUNDS_PER_GAME = 10;
@@ -26,7 +28,8 @@ export class AppComponent {
   private readonly playerService = inject(PlayerService);
   private readonly bestScoreService = inject(BestScoreService);
 
-  readonly roundsPerGame = ROUNDS_PER_GAME;
+  private readonly dailyProgress = inject(DailyProgressService);
+
   readonly infoCosts = INFO_COSTS;
 
   readonly player = signal<Player | null>(null);
@@ -40,6 +43,20 @@ export class AppComponent {
   /** true = mode facile (joueurs connus), false = mode difficile (toute la base). */
   readonly famousOnly = signal(true);
 
+  /** Défi du jour affiché (en cours ou terminé), ou null en partie libre. */
+  readonly daily = signal<DailyChallenge | null>(null);
+  readonly roundsPerGame = computed(() => this.daily()?.players.length ?? ROUNDS_PER_GAME);
+  readonly dailyScores = signal<number[]>([]);
+  readonly shareMessage = signal<string | null>(null);
+  private readonly nextDailyAt = signal(0);
+  private readonly now = signal(Date.now());
+  /** Temps avant le prochain défi, ou null s'il est déjà disponible. */
+  readonly countdown = computed(() => {
+    const remaining = this.nextDailyAt() - this.now();
+    return remaining > 0 ? formatCountdown(remaining) : null;
+  });
+  readonly scoreSquare = scoreSquare;
+
   readonly gameState = signal<'idle' | 'playing' | 'finished'>('idle');
   readonly round = signal(0);
   readonly totalScore = signal(0);
@@ -52,7 +69,9 @@ export class AppComponent {
   readonly basePoints = computed(() =>
     remainingPoints(this.infos(), this.player()?.career.length ?? 0, this.wrongGuesses().size),
   );
-  readonly pointsToWin = computed(() => applyMode(this.basePoints(), this.famousOnly()));
+  /** Le défi du jour suit le barème du mode facile, quel que soit le mode sélectionné. */
+  readonly noMultiplier = computed(() => this.daily() !== null || this.famousOnly());
+  readonly pointsToWin = computed(() => applyMode(this.basePoints(), this.noMultiplier()));
 
   readonly nextClubCost = computed(() => {
     const hidden = (this.player()?.career.length ?? 0) - 1;
@@ -64,7 +83,27 @@ export class AppComponent {
   private playerRequest?: Subscription;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.playerRequest?.unsubscribe());
+    const clock = setInterval(() => this.now.set(Date.now()), 1000);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(clock);
+      this.playerRequest?.unsubscribe();
+    });
+
+    // Chaque indice, réponse ou manche du défi est enregistré aussitôt : recharger la page
+    // ne permet donc ni de rejouer, ni de récupérer des points.
+    effect(() => {
+      const daily = this.daily();
+      if (daily) {
+        this.dailyProgress.save({
+          date: daily.date,
+          round: this.round(),
+          scores: this.dailyScores(),
+          infos: [...this.infos()],
+          wrongGuesses: [...this.wrongGuesses()],
+          finished: this.gameState() === 'finished',
+        });
+      }
+    });
   }
 
   setMode(famousOnly: boolean): void {
@@ -74,7 +113,58 @@ export class AppComponent {
     }
   }
 
+  /** Commence le défi du jour, le reprend où il en était, ou réaffiche son résultat. */
+  startDaily(): void {
+    this.playerRequest?.unsubscribe();
+    this.error.set(null);
+    this.playerRequest = this.playerService.getDailyChallenge().subscribe({
+      next: (daily) => this.openDaily(daily),
+      error: () => this.error.set('Impossible de charger le défi du jour.'),
+    });
+  }
+
+  private openDaily(daily: DailyChallenge): void {
+    const progress = this.dailyProgress.load(daily.date);
+    const round = progress?.round ?? 1;
+    const scores = progress?.scores ?? [];
+
+    this.resetRound();
+    this.shareMessage.set(null);
+    this.daily.set(daily);
+    this.now.set(Date.now());
+    this.nextDailyAt.set(Date.now() + daily.secondsUntilNext * 1000);
+    this.round.set(round);
+    this.dailyScores.set(scores);
+    this.totalScore.set(scores.reduce((sum, score) => sum + score, 0));
+
+    if (progress?.finished) {
+      this.gameState.set('finished');
+      return;
+    }
+    this.infos.set(new Set(progress?.infos));
+    this.wrongGuesses.set(new Set(progress?.wrongGuesses));
+    this.roundScore.set(scores[round - 1] ?? null);
+    this.player.set(daily.players[round - 1]);
+    this.gameState.set('playing');
+  }
+
+  async shareDaily(): Promise<void> {
+    const daily = this.daily();
+    if (!daily) {
+      return;
+    }
+    const text = shareText(daily.date, this.dailyScores(), location.origin);
+    try {
+      await navigator.clipboard.writeText(text);
+      this.shareMessage.set('Résultat copié !');
+    } catch {
+      // Copie refusée par le navigateur : on affiche le texte pour une copie à la main.
+      this.shareMessage.set(text);
+    }
+  }
+
   startGame(): void {
+    this.daily.set(null);
     this.seenPlayers.clear();
     this.totalScore.set(0);
     this.newRecord.set(false);
@@ -83,7 +173,9 @@ export class AppComponent {
     this.loadPlayer();
   }
 
+  /** Quitte la partie. Un défi du jour reste enregistré et pourra être repris. */
   abandonGame(): void {
+    this.daily.set(null);
     this.playerRequest?.unsubscribe();
     this.resetRound();
     this.gameState.set('idle');
@@ -93,17 +185,37 @@ export class AppComponent {
     if (this.roundScore() === null) {
       return;
     }
-    if (this.round() < ROUNDS_PER_GAME) {
+    const daily = this.daily();
+    if (this.round() < this.roundsPerGame()) {
       this.round.update((round) => round + 1);
-      this.loadPlayer();
+      if (daily) {
+        this.resetRound();
+        this.player.set(daily.players[this.round() - 1]);
+      } else {
+        this.loadPlayer();
+      }
       return;
     }
     this.resetRound();
+    if (daily) {
+      // Barème sur 500 : le défi ne compte pas pour le meilleur score des parties libres.
+      this.gameState.set('finished');
+      return;
+    }
     this.newRecord.set(this.bestScoreService.submit(this.totalScore()));
     this.gameState.set('finished');
   }
 
-  loadPlayer(): void {
+  /** En partie libre l'erreur vient du tirage d'un joueur, sinon du chargement du défi. */
+  retry(): void {
+    if (this.gameState() === 'playing') {
+      this.loadPlayer();
+    } else {
+      this.startDaily();
+    }
+  }
+
+  private loadPlayer(): void {
     this.resetRound();
     this.drawPlayer(MAX_DRAWS);
   }
@@ -142,6 +254,9 @@ export class AppComponent {
   private endRound(score: number): void {
     this.roundScore.set(score);
     this.totalScore.update((total) => total + score);
+    if (this.daily()) {
+      this.dailyScores.update((scores) => [...scores, score]);
+    }
   }
 
   onGuessInput(event: Event): void {

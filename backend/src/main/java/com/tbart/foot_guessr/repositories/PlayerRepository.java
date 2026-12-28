@@ -7,6 +7,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface PlayerRepository extends JpaRepository<Player, Long> {
     Player findPlayerById(Long id);
@@ -15,4 +17,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     long countByFamousTrue();
 
     Page<Player> findAllByFamousTrue(Pageable pageable);
+
+    // Défi du jour : sans club, un joueur connu serait impossible à deviner
+    List<Player> findAllByFamousTrueAndCareerIsNotEmptyOrderByWikidataId();
 }
