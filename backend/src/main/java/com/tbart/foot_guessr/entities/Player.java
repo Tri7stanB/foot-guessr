@@ -54,7 +54,9 @@ public class Player {
     @Column(name = "famous")
     private Boolean famous;
 
+    // careers.csv est chronologique, donc l'ordre d'insertion aussi
     @OneToMany(mappedBy = "player",fetch = FetchType.LAZY)
+    @OrderBy("id ASC")
     @ToString.Exclude
     private List<Contract> career;
 
