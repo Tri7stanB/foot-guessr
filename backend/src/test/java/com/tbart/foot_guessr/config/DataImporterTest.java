@@ -22,6 +22,14 @@ class DataImporterTest {
     private PlayerService playerService;
 
     @Test
+    void playerNames_haveNoLostCharacters() {
+        assertThat(playerRepository.findAll())
+                .extracting(Player::getName)
+                .contains("Zlatan Ibrahimović", "Ivan Rakitić")
+                .noneMatch(name -> name.contains("?"));
+    }
+
+    @Test
     void mascheranoCareer_includesBarcelonaAndLiverpoolLoan() {
         Long id = playerRepository.findAll().stream()
                 .filter(player -> "Q161571".equals(player.getWikidataId()))

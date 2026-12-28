@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Player } from '../models';
+import { DailyChallenge, Player } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class PlayerService {
@@ -18,5 +18,10 @@ export class PlayerService {
   /** GET /api/players/{id} */
   getPlayerById(id: number): Observable<Player> {
     return this.http.get<Player>(`${this.baseUrl}/${id}`);
+  }
+
+  /** GET /api/daily — les 5 joueurs du jour, les mêmes pour tout le monde. */
+  getDailyChallenge(): Observable<DailyChallenge> {
+    return this.http.get<DailyChallenge>(`${environment.apiUrl}/daily`);
   }
 }

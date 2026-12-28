@@ -2,28 +2,95 @@
   <h1>Foot Guessr</h1>
 
   <div class="modes" role="group" aria-label="Difficulté">
-    <button type="button" [class.active]="famousOnly()" (click)="setMode(true)">
+    <button type="button" [class.active]="famousOnly()" [disabled]="gameState() === 'playing'" (click)="setMode(true)">
       Facile
     </button>
-    <button type="button" [class.active]="!famousOnly()" (click)="setMode(false)">
-      Difficile
+    <button type="button" [class.active]="!famousOnly()" [disabled]="gameState() === 'playing'" (click)="setMode(false)">
+      Difficile (×1,5)
     </button>
   </div>
 
   <div id="new-player">
-    <button id="newPlayer" type="button" (click)="loadRandomPlayer()">Joueur aléatoire</button>
+    @if (gameState() === 'playing') {
+      <button type="button" (click)="abandonGame()">
+        {{ daily() ? 'Quitter (reprise possible)' : 'Abandonner la partie' }}
+      </button>
+    } @else {
+      <button id="daily" type="button" (click)="startDaily()">Défi du jour</button>
+      <button type="button" (click)="startGame()">Nouvelle partie</button>
+    }
   </div>
-  
-  <div id="guess"> 
-    <input type="text" placeholder="Proposer un joueur..." [value]="guess()" (input)="onGuessInput($event)" />
-    <button type="button" (click)="submitGuess()">Valider</button>
-  </div>
+
+  @if (gameState() === 'playing') {
+    <div id="score">
+      <span>Joueur {{ round() }} / {{ roundsPerGame() }}</span>
+      @if (player() && roundScore() === null) {
+        <span id="round-points">
+          Points en jeu : <strong>{{ basePoints() }}</strong>
+          @if (!noMultiplier()) { × 1,5 = <strong>{{ pointsToWin() }}</strong> }
+        </span>
+      }
+      <span>Total : <strong>{{ totalScore() }}</strong></span>
+      @if (daily()) {
+        <span>Défi du jour</span>
+      } @else {
+        <span>Meilleur score : <strong>{{ bestScore() }}</strong></span>
+      }
+    </div>
+  } @else if (gameState() === 'finished' && daily()) {
+    <div id="final-score">
+      <h2>Défi du jour terminé</h2>
+      <p>Score : <strong>{{ totalScore() }}</strong> / {{ roundsPerGame() * 100 }}</p>
+      <ul id="daily-recap">
+        @for (dailyPlayer of daily()!.players; track $index) {
+          <li>{{ scoreSquare(dailyScores()[$index]) }} {{ dailyPlayer.name }} : {{ dailyScores()[$index] }}</li>
+        }
+      </ul>
+      <button id="share" type="button" (click)="shareDaily()">Copier mon résultat</button>
+      @if (shareMessage()) {
+        <p id="share-message">{{ shareMessage() }}</p>
+      }
+      <p id="countdown">
+        @if (countdown()) {
+          Prochain défi dans <strong>{{ countdown() }}</strong>
+        } @else {
+          Un nouveau défi est disponible !
+        }
+      </p>
+    </div>
+  } @else if (gameState() === 'finished') {
+    <div id="final-score">
+      <h2>Partie terminée</h2>
+      <p>Score final : <strong>{{ totalScore() }}</strong> points</p>
+      <p>{{ newRecord() ? 'Nouveau record !' : 'Meilleur score : ' + bestScore() }}</p>
+    </div>
+  } @else {
+    <p id="rules">
+      Devinez {{ roundsPerGame() }} joueurs. Chacun vaut 100 points, et chaque indice dévoilé en retire.
+      @if (bestScore()) { Meilleur score : {{ bestScore() }}. }
+      <br />
+      Défi du jour : 5 joueurs connus, les mêmes pour tout le monde, une seule partie par jour.
+    </p>
+  }
+
+  @if (player() && roundScore() === null) {
+    <div id="guess">
+      <input type="text" placeholder="Proposer un joueur..." [value]="guess()" (input)="onGuessInput($event)" />
+      <button type="button" (click)="submitGuess()">Valider</button>
+    </div>
+  }
 
   @if (verification()) {
     <p class="verification">{{ verification() }}</p>
   }
   @if (error()) {
     <p class="error">{{ error() }}</p>
+    <button type="button" (click)="retry()">Réessayer</button>
+  }
+  @if (roundScore() !== null) {
+    <button id="next-round" type="button" (click)="nextRound()">
+      {{ round() < roundsPerGame() ? 'Joueur suivant' : 'Voir le score final' }}
+    </button>
   }
 
   @if (player(); as p) {
@@ -33,28 +100,28 @@
       @if (isInfoRevealed('name')) {
         <dd>{{ p.name }}</dd>
       } @else {
-        <button type="button" (click)="revealInfo('name')">Révéler</button>
+        <button type="button" (click)="revealName()">Révéler (manche perdue)</button>
       }
 
       <dt>Poste</dt>
       @if (isInfoRevealed('position')) {
         <dd>{{ p.position }}</dd>
       } @else {
-        <button type="button" (click)="revealInfo('position')">Révéler</button>
+        <button type="button" (click)="revealInfo('position')">Révéler (−{{ infoCosts.position }})</button>
       }
 
       <dt>Nationalité</dt>
       @if (isInfoRevealed('nationality')) {
         <dd>{{ p.nationality }}</dd>
       } @else {
-        <button type="button" (click)="revealInfo('nationality')">Révéler</button>
+        <button type="button" (click)="revealInfo('nationality')">Révéler (−{{ infoCosts.nationality }})</button>
       }
 
       <dt>Naissance</dt>
       @if (isInfoRevealed('birthDate')) {
         <dd>{{ p.birthDate }}</dd>
       } @else {
-        <button type="button" (click)="revealInfo('birthDate')">Révéler</button>
+        <button type="button" (click)="revealInfo('birthDate')">Révéler (−{{ infoCosts.birthDate }})</button>
       }
     </dl>
     <dl id="career">
@@ -64,7 +131,7 @@
         @if (isInfoRevealed('club-' + $index)) {
           <dd>{{ contract.startYear }} - @if (contract.endYear !== null) { {{ contract.endYear }} } : {{ contract.club.name }}{{ contract.loan ? ' (prêt)' : '' }}</dd>
         } @else {
-          <button type="button" (click)="revealInfo('club-' + $index)">Révéler</button>
+          <button type="button" (click)="revealInfo('club-' + $index)">Révéler (−{{ nextClubCost() }})</button>
         }
       }
     </dl>
