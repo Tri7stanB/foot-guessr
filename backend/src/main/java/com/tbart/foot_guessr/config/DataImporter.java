@@ -90,6 +90,7 @@ public class DataImporter implements CommandLineRunner {
             contract.setClub(club);
             contract.setStartYear(Integer.parseInt(parts[4]));
             contract.setEndYear(parts[5].isBlank() ? null : Integer.parseInt(parts[5]));
+            contract.setLoan("1".equals(parts[6]));
             contracts.add(contract);
         }
 

@@ -28,6 +28,10 @@ public class Contract {
     @Column(name = "end_year")
     private Integer endYear;
 
+    // true si le joueur était prêté à ce club, sans lui appartenir
+    @Column(name = "loan", nullable = false)
+    private boolean loan;
+
     public void setId(Long id) {
         this.id = id;
     }

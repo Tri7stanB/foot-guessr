@@ -60,11 +60,11 @@
     <dl id="career">
 
       <dt>Carrière</dt>
-      @for (contract of p.career; track contract.startYear) {
-        @if (isInfoRevealed('club-' + contract.startYear)) {
-          <dd>{{ contract.startYear }} - @if (contract.endYear !== null) { {{ contract.endYear }} } : {{ contract.club.name }}</dd>
+      @for (contract of p.career; track $index) {
+        @if (isInfoRevealed('club-' + $index)) {
+          <dd>{{ contract.startYear }} - @if (contract.endYear !== null) { {{ contract.endYear }} } : {{ contract.club.name }}{{ contract.loan ? ' (prêt)' : '' }}</dd>
         } @else {
-          <button type="button" (click)="revealInfo('club-' + contract.startYear)">Révéler</button>
+          <button type="button" (click)="revealInfo('club-' + $index)">Révéler</button>
         }
       }
     </dl>
