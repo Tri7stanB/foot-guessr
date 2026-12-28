@@ -189,7 +189,8 @@ export class AppComponent {
       .trim()
       .toLowerCase()
       .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '');
+      .replace(/\p{Diacritic}/gu, '')
+      .replace(/æ/g, 'ae');
   }
 
   /** Le premier club est offert, et tout est dévoilé une fois la manche terminée. */

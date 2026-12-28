@@ -102,6 +102,20 @@ describe('AppComponent', () => {
     expect(game.totalScore()).toBe(135);
   });
 
+  for (const [name, answer] of [
+    ['Zlatan Ibrahimović', 'ibrahimovic'],
+    ['Yoshito Ōkubo', 'Okubo'],
+    ['Hakan Şükür', 'sukur'],
+    ['Ole Gunnar Solskjær', 'Gunnar Solskjaer'],
+  ]) {
+    it(`accepte « ${answer} » pour ${name}`, () => {
+      const { game, serve, propose } = setup();
+      serve(name);
+      propose(answer);
+      expect(game.roundScore()).toBe(100);
+    });
+  }
+
   it('ne rapporte rien quand le nom est révélé', () => {
     const { game, serve, propose } = setup();
     serve('Joueur Test');
