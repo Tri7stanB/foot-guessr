@@ -72,7 +72,7 @@
         </button>
       } @else if (player()) {
         <form id="guess" (submit)="$event.preventDefault(); submitGuess()">
-          <label for="answer">Tirez au but</label>
+          <label for="answer">Réponse</label>
           <input
             id="answer"
             type="text"
@@ -89,7 +89,7 @@
         <p class="verification" role="status">{{ verification() }}</p>
         <button type="button" class="give-up" (click)="revealName()">Voir le nom (0 pt)</button>
       } @else {
-        <p role="status">Tirage du joueur…</p>
+        <p role="status">Chargement…</p>
       }
     </div>
   } @else if (gameState() === 'finished') {
@@ -132,21 +132,20 @@
   } @else {
     <div id="home">
       <div class="intro">
-        <h2>De club en club jusqu'au but</h2>
+        <h2>Qui est ce joueur&nbsp;?</h2>
         <p id="rules">
-          Suivez la carrière comme une action et trouvez le joueur. Chacun vaut 100 points, et chaque
-          indice dévoilé en retire.
+          100 points par joueur, moins à chaque indice.
         </p>
       </div>
       <div class="cards">
         <section class="card light">
           <h3>Défi du jour</h3>
-          <p>5 joueurs connus, les mêmes pour tout le monde. Une seule partie par jour.</p>
+          <p>5 joueurs, une partie par jour.</p>
           @if (error()) {
             <p class="error" role="alert">{{ error() }}</p>
           }
           <button id="daily" type="button" class="hot" (click)="startDaily()">
-            {{ error() ? 'Réessayer' : "Coup d'envoi" }}
+            {{ error() ? 'Réessayer' : 'Jouer' }}
           </button>
         </section>
         <section class="card">
@@ -163,7 +162,7 @@
               Difficile (×1,5)
             </button>
           </div>
-          <button type="button" class="hot" (click)="startGame()">Nouvelle partie</button>
+          <button type="button" class="hot" (click)="startGame()">Jouer</button>
         </section>
       </div>
     </div>

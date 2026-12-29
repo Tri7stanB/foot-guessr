@@ -292,12 +292,12 @@ export class AppComponent {
     if (this.acceptedAnswers(currentPlayer.name).includes(answer)) {
       const score = this.pointsToWin();
       this.endRound(score);
-      this.verification.set(`Bonne réponse ! +${score} points`);
+      this.verification.set('Bonne réponse');
     } else if (this.wrongGuesses().has(answer)) {
-      this.verification.set('Vous avez déjà proposé ce joueur.');
+      this.verification.set('Déjà proposé');
     } else {
       this.wrongGuesses.update((guesses) => new Set([...guesses, answer]));
-      this.verification.set(`Ce n'est pas le bon joueur (−${WRONG_GUESS_COST}).`);
+      this.verification.set(`Raté, −${WRONG_GUESS_COST}`);
     }
   }
 
@@ -353,6 +353,6 @@ export class AppComponent {
       return;
     }
     this.endRound(0);
-    this.verification.set('Manche perdue : 0 point.');
+    this.verification.set('0 point');
   }
 }
