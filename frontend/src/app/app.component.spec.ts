@@ -29,6 +29,7 @@ describe('AppComponent', () => {
   const club = (name: string) => ({ name, country: '', league: '' });
 
   const testPlayer = (name: string): Player => ({
+    wikidataId: `id-${name}`,
     name,
     birthDate: '1990-01-01',
     position: 'Milieu',
@@ -115,6 +116,33 @@ describe('AppComponent', () => {
       expect(game.roundScore()).toBe(100);
     });
   }
+
+  it('envoie les points hors multiplicateur et affiche la moyenne au barème du mode', () => {
+    const { fixture, game, page, serve, propose } = setup(false);
+    serve('Joueur Test');
+    game.revealInfo('nationality');
+    propose('Joueur Test');
+
+    const request = TestBed.inject(HttpTestingController).expectOne(
+      '/api/players/id-Joueur Test/scores',
+    );
+    expect(request.request.body).toEqual({ points: 90 });
+    request.flush({ average: 60, plays: 12 });
+    fixture.detectChanges();
+    expect(page.querySelector('.average')!.textContent).toContain('90 points (12 parties)');
+  });
+
+  it('ignore une moyenne arrivée après le passage au joueur suivant', () => {
+    const { game, serve } = setup();
+    serve('Joueur A');
+    game.revealName();
+    game.nextRound();
+    serve('Joueur B');
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/players/id-Joueur A/scores');
+    expect(request.request.body).toEqual({ points: 0 });
+    request.flush({ average: 60, plays: 12 });
+    expect(game.stats()).toBeNull();
+  });
 
   it('ne rapporte rien quand le nom est révélé', () => {
     const { game, serve, propose } = setup();

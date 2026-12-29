@@ -10,6 +10,7 @@ describe('PlayerService', () => {
   let httpMock: HttpTestingController;
 
   const zidane: Player = {
+    wikidataId: 'Q1835',
     name: 'Zinedine Zidane',
     birthDate: '1972-06-23',
     position: 'Milieu',

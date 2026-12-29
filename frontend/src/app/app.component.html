@@ -66,6 +66,15 @@
       } @else if (roundScore() !== null) {
         <p class="verification" role="status">
           <span class="name">{{ player()?.name }}</span>{{ verification() }}
+          @if (stats(); as s) {
+            <span class="average">
+              @if (s.plays > 1) {
+                Moyenne : {{ averageScore() }} points ({{ s.plays }} parties)
+              } @else {
+                Personne d'autre n'a encore joué ce footballeur
+              }
+            </span>
+          }
         </p>
         <button id="next-round" type="button" class="hot" (click)="nextRound()">
           {{ round() < roundsPerGame() ? 'Joueur suivant' : 'Voir le score final' }}

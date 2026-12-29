@@ -226,6 +226,11 @@ input {
   font: 800 1.6rem/1.1 var(--display);
 }
 
+#dock .average {
+  display: block;
+  font-weight: 400;
+}
+
 #dock .verification {
   flex: 1;
   font-weight: 700;
