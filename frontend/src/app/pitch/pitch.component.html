@@ -1,0 +1,48 @@
+<section id="career" class="pitch" aria-label="Carrière">
+  <div class="marks" aria-hidden="true"><i class="half"></i><i class="circle"></i><i class="box"></i><i class="box far"></i></div>
+
+  @for (row of rows(); track $index) {
+    <div class="row" [style.--columns]="row.columns">
+      @if (row.from; as from) {
+        <i class="pass" [style.left.%]="from.x" [style.height.px]="from.y"></i>
+      }
+      @if (row.to; as to) {
+        <i class="pass" [style.left.%]="to.x" [style.top.px]="to.y" [style.bottom.px]="0"></i>
+      }
+      <svg
+        [attr.viewBox]="'0 0 100 ' + row.height"
+        [style.height.px]="row.height"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path [attr.d]="row.path" vector-effect="non-scaling-stroke" />
+      </svg>
+
+      @for (node of row.nodes; track node.index) {
+        <div class="node" [style.grid-column]="node.column" [style.margin-top.px]="node.offset">
+          @if (career()[node.index]; as contract) {
+            @if (isRevealed()(node.index)) {
+              <span class="disc" aria-hidden="true">{{ node.index + 1 }}</span>
+              <div class="label">
+                <strong>{{ contract.club.name }}{{ contract.loan ? ' (prêt)' : '' }}</strong>
+                <span>{{ years(contract) }}</span>
+              </div>
+            } @else {
+              <button
+                type="button"
+                [attr.aria-label]="'Révéler le club ' + (node.index + 1) + ' (−' + nextCost() + ')'"
+                (click)="reveal.emit(node.index)"
+              >
+                <span class="disc">{{ node.index + 1 }}</span>
+                <span class="label cost">−{{ nextCost() }}</span>
+              </button>
+            }
+          } @else {
+            <img src="ball.svg" alt="" width="72" height="72" />
+            <div class="label answer">{{ answer() ?? '?' }}</div>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -1,6 +1,30 @@
 /* Styles globaux */
+@import '@fontsource/saira/400.css';
+@import '@fontsource/saira/700.css';
+@import '@fontsource/saira-condensed/800.css';
+
+:root {
+  --ink: #10291a;
+  --panel: #14522e;
+  --grass: #1b6b3c;
+  --grass-dark: #186236;
+  --line: #5f9d76;
+  --accent: #ffdd33;
+  --display: 'Saira Condensed', 'Arial Narrow', sans-serif;
+}
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--grass) 0 8.333vw,
+    var(--grass-dark) 8.333vw 16.666vw
+  );
+  color: #fff;
+  font: 1.0625rem/1.4 Saira, system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }

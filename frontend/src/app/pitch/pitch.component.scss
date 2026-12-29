@@ -1,0 +1,179 @@
+.pitch {
+  position: relative;
+  padding: 1.25rem 0 0.5rem;
+}
+
+.marks,
+.marks i {
+  position: absolute;
+  border: 3px solid var(--line);
+}
+
+.marks {
+  inset: 0;
+  overflow: hidden;
+
+  .half {
+    inset: -3px 50% -3px -3px;
+  }
+
+  .circle {
+    left: 50%;
+    top: 50%;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .box {
+    left: -3px;
+    top: 50%;
+    width: 11%;
+    height: 200px;
+    transform: translateY(-50%);
+  }
+
+  .box.far {
+    left: auto;
+    right: -3px;
+  }
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-items: start;
+  padding-bottom: 1rem;
+}
+
+svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+}
+
+path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 9 8;
+}
+
+.pass {
+  position: absolute;
+  border-left: 3px dashed #fff;
+  transform: translateX(-50%);
+}
+
+.node {
+  // Toutes les étapes sur la même ligne, même quand la rangée se lit de droite à gauche
+  grid-row: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 3px;
+
+  img {
+    display: block;
+  }
+}
+
+.disc {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 52px;
+  height: 52px;
+  margin: 10px 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font: 800 1.6rem/1 var(--display);
+}
+
+.label {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  text-align: center;
+  font-size: 0.94rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+
+  span,
+  strong {
+    display: block;
+  }
+}
+
+.cost {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.answer {
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+
+  .disc {
+    border: 3px solid #fff;
+    background: var(--panel);
+    color: #fff;
+  }
+
+  &:hover .disc {
+    background: var(--accent);
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 639px) {
+  .node {
+    padding: 0 1px;
+  }
+
+  .label {
+    padding: 4px 3px;
+    font-size: 0.8rem;
+  }
+
+  // Sur un terrain en hauteur, les buts passent en haut et en bas
+  .marks .half {
+    inset: -3px -3px 50%;
+  }
+
+  .marks .box {
+    left: 50%;
+    top: -3px;
+    width: 55%;
+    height: 64px;
+    transform: translateX(-50%);
+  }
+
+  .marks .box.far {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: -3px;
+  }
+}

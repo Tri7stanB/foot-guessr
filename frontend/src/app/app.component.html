@@ -1,140 +1,171 @@
+<header>
+  <h1><img src="ball.svg" alt="" width="28" height="28" />Foot Guessr</h1>
+  @if (gameState() === 'playing') {
+    <span class="mode">{{ daily() ? 'Défi du jour' : famousOnly() ? 'Partie libre' : 'Partie libre, difficile' }}</span>
+    <button type="button" class="line" (click)="abandonGame()">
+      {{ daily() ? 'Quitter le défi' : 'Abandonner' }}
+    </button>
+  }
+</header>
+
 <main>
-  <h1>Foot Guessr</h1>
-
-  <div class="modes" role="group" aria-label="Difficulté">
-    <button type="button" [class.active]="famousOnly()" [disabled]="gameState() === 'playing'" (click)="setMode(true)">
-      Facile
-    </button>
-    <button type="button" [class.active]="!famousOnly()" [disabled]="gameState() === 'playing'" (click)="setMode(false)">
-      Difficile (×1,5)
-    </button>
-  </div>
-
-  <div id="new-player">
-    @if (gameState() === 'playing') {
-      <button type="button" (click)="abandonGame()">
-        {{ daily() ? 'Quitter (reprise possible)' : 'Abandonner la partie' }}
-      </button>
-    } @else {
-      <button id="daily" type="button" (click)="startDaily()">Défi du jour</button>
-      <button type="button" (click)="startGame()">Nouvelle partie</button>
-    }
-  </div>
-
   @if (gameState() === 'playing') {
     <div id="score">
-      <span>Joueur {{ round() }} / {{ roundsPerGame() }}</span>
-      @if (player() && roundScore() === null) {
-        <span id="round-points">
-          Points en jeu : <strong>{{ basePoints() }}</strong>
-          @if (!noMultiplier()) { × 1,5 = <strong>{{ pointsToWin() }}</strong> }
-        </span>
+      @if (roundScore() !== null) {
+        <p class="points"><strong>+{{ roundScore() }}</strong> points</p>
+      } @else if (player()) {
+        <p class="points" id="round-points">
+          <strong>{{ pointsToWin() }}</strong> points en jeu
+          @if (!noMultiplier()) { ({{ basePoints() }} × 1,5) }
+        </p>
       }
-      <span>Total : <strong>{{ totalScore() }}</strong></span>
-      @if (daily()) {
-        <span>Défi du jour</span>
-      } @else {
-        <span>Meilleur score : <strong>{{ bestScore() }}</strong></span>
-      }
+      <div class="progress">
+        <ol aria-label="Points par joueur">
+          @for (pip of pips(); track $index) {
+            <li [class]="pip.state">{{ pip.text }}</li>
+          }
+        </ol>
+        <span>Joueur {{ round() }} / {{ roundsPerGame() }}, total <strong>{{ totalScore() }}</strong></span>
+        @if (!daily() && bestScore()) {
+          <span>Meilleur score : <strong>{{ bestScore() }}</strong></span>
+        }
+      </div>
     </div>
-  } @else if (gameState() === 'finished' && daily()) {
-    <div id="final-score">
-      <h2>Défi du jour terminé</h2>
-      <p>Score : <strong>{{ totalScore() }}</strong> / {{ roundsPerGame() * 100 }}</p>
-      <ul id="daily-recap">
-        @for (dailyPlayer of daily()!.players; track $index) {
-          <li>{{ scoreSquare(dailyScores()[$index]) }} {{ dailyPlayer.name }} : {{ dailyScores()[$index] }}</li>
+
+    @if (player(); as p) {
+      <div id="playerInfo">
+        @for (info of infoFields; track info.key) {
+          @if (isInfoRevealed(info.key)) {
+            <div class="info"><span>{{ info.label }}</span><strong>{{ infoValue(p, info.key) }}</strong></div>
+          } @else {
+            <button
+              type="button"
+              class="info"
+              [attr.aria-label]="'Révéler : ' + info.label + ' (−' + infoCosts[info.key] + ')'"
+              (click)="revealInfo(info.key)"
+            >
+              <span>{{ info.label }}</span><strong>−{{ infoCosts[info.key] }}</strong>
+            </button>
+          }
         }
-      </ul>
-      <button id="share" type="button" (click)="shareDaily()">Copier mon résultat</button>
-      @if (shareMessage()) {
-        <p id="share-message">{{ shareMessage() }}</p>
+      </div>
+
+      <app-pitch
+        [career]="p.career"
+        [isRevealed]="isClubRevealed()"
+        [nextCost]="nextClubCost()"
+        [answer]="roundScore() === null ? null : p.name"
+        (reveal)="revealInfo('club-' + $event)"
+      />
+    }
+
+    <div id="dock">
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+        <button type="button" class="hot" (click)="retry()">Réessayer</button>
+      } @else if (roundScore() !== null) {
+        <p class="verification" role="status">
+          <span class="name">{{ player()?.name }}</span>{{ verification() }}
+        </p>
+        <button id="next-round" type="button" class="hot" (click)="nextRound()">
+          {{ round() < roundsPerGame() ? 'Joueur suivant' : 'Voir le score final' }}
+        </button>
+      } @else if (player()) {
+        <form id="guess" (submit)="$event.preventDefault(); submitGuess()">
+          <label for="answer">Réponse</label>
+          <input
+            id="answer"
+            type="text"
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            enterkeyhint="go"
+            placeholder="Nom du joueur"
+            [value]="guess()"
+            (input)="onGuessInput($event)"
+          />
+          <button type="submit" class="hot">Valider</button>
+        </form>
+        <p class="verification" role="status">{{ verification() }}</p>
+        <button type="button" class="give-up" (click)="revealName()">Voir le nom (0 pt)</button>
+      } @else {
+        <p role="status">Chargement…</p>
       }
-      <p id="countdown">
-        @if (countdown()) {
-          Prochain défi dans <strong>{{ countdown() }}</strong>
-        } @else {
-          Un nouveau défi est disponible !
-        }
-      </p>
     </div>
   } @else if (gameState() === 'finished') {
-    <div id="final-score">
-      <h2>Partie terminée</h2>
-      <p>Score final : <strong>{{ totalScore() }}</strong> points</p>
-      <p>{{ newRecord() ? 'Nouveau record !' : 'Meilleur score : ' + bestScore() }}</p>
-    </div>
-  } @else {
-    <p id="rules">
-      Devinez {{ roundsPerGame() }} joueurs. Chacun vaut 100 points, et chaque indice dévoilé en retire.
-      @if (bestScore()) { Meilleur score : {{ bestScore() }}. }
-      <br />
-      Défi du jour : 5 joueurs connus, les mêmes pour tout le monde, une seule partie par jour.
-    </p>
-  }
-
-  @if (player() && roundScore() === null) {
-    <div id="guess">
-      <input type="text" placeholder="Proposer un joueur..." [value]="guess()" (input)="onGuessInput($event)" />
-      <button type="button" (click)="submitGuess()">Valider</button>
-    </div>
-  }
-
-  @if (verification()) {
-    <p class="verification">{{ verification() }}</p>
-  }
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-    <button type="button" (click)="retry()">Réessayer</button>
-  }
-  @if (roundScore() !== null) {
-    <button id="next-round" type="button" (click)="nextRound()">
-      {{ round() < roundsPerGame() ? 'Joueur suivant' : 'Voir le score final' }}
-    </button>
-  }
-
-  @if (player(); as p) {
-    <div id="player">
-    <dl id="playerInfo">
-      <dt>Nom</dt>
-      @if (isInfoRevealed('name')) {
-        <dd>{{ p.name }}</dd>
+    <section id="final-score">
+      <h2>{{ daily() ? 'Défi du jour terminé' : 'Partie terminée' }}</h2>
+      <p class="total">{{ totalScore() }}</p>
+      @if (daily(); as challenge) {
+        <p>sur {{ roundsPerGame() * 100 }} points</p>
+        <ul id="daily-recap">
+          @for (dailyPlayer of challenge.players; track $index) {
+            <li [class.lost]="scores()[$index] === 0">
+              <strong>{{ scores()[$index] }}</strong>{{ dailyPlayer.name }}
+            </li>
+          }
+        </ul>
       } @else {
-        <button type="button" (click)="revealName()">Révéler (manche perdue)</button>
+        <p>{{ newRecord() ? 'Nouveau record !' : 'Meilleur score : ' + bestScore() }}</p>
       }
-
-      <dt>Poste</dt>
-      @if (isInfoRevealed('position')) {
-        <dd>{{ p.position }}</dd>
-      } @else {
-        <button type="button" (click)="revealInfo('position')">Révéler (−{{ infoCosts.position }})</button>
-      }
-
-      <dt>Nationalité</dt>
-      @if (isInfoRevealed('nationality')) {
-        <dd>{{ p.nationality }}</dd>
-      } @else {
-        <button type="button" (click)="revealInfo('nationality')">Révéler (−{{ infoCosts.nationality }})</button>
-      }
-
-      <dt>Naissance</dt>
-      @if (isInfoRevealed('birthDate')) {
-        <dd>{{ p.birthDate }}</dd>
-      } @else {
-        <button type="button" (click)="revealInfo('birthDate')">Révéler (−{{ infoCosts.birthDate }})</button>
-      }
-    </dl>
-    <dl id="career">
-
-      <dt>Carrière</dt>
-      @for (contract of p.career; track $index) {
-        @if (isInfoRevealed('club-' + $index)) {
-          <dd>{{ contract.startYear }} - @if (contract.endYear !== null) { {{ contract.endYear }} } : {{ contract.club.name }}{{ contract.loan ? ' (prêt)' : '' }}</dd>
+      <div class="actions">
+        @if (daily()) {
+          <button id="share" type="button" class="hot" (click)="shareDaily()">Copier mon résultat</button>
         } @else {
-          <button type="button" (click)="revealInfo('club-' + $index)">Révéler (−{{ nextClubCost() }})</button>
+          <button type="button" class="hot" (click)="startGame()">Nouvelle partie</button>
         }
+        <button type="button" class="line" (click)="abandonGame()">Retour à l'accueil</button>
+      </div>
+      @if (shareMessage()) {
+        <p id="share-message" role="status">{{ shareMessage() }}</p>
       }
-    </dl>
+      @if (daily()) {
+        <p id="countdown">
+          @if (countdown()) {
+            Prochain défi dans <strong>{{ countdown() }}</strong>
+          } @else {
+            Un nouveau défi est disponible !
+          }
+        </p>
+      }
+    </section>
+  } @else {
+    <div id="home">
+      <div class="intro">
+        <h2>Qui est ce joueur&nbsp;?</h2>
+        <p id="rules">
+          Sauras-tu reconnaître le joueur à partir de sa carrière&nbsp;? Plus tu révèles d'infos,
+          moins tu gagnes de points.
+        </p>
+      </div>
+      <div class="cards">
+        <section class="card light">
+          <h3>Défi du jour</h3>
+          <p>5 joueurs, les mêmes pour tout le monde. Une seule partie par jour.</p>
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+          <button id="daily" type="button" class="hot" (click)="startDaily()">
+            {{ error() ? 'Réessayer' : 'Jouer' }}
+          </button>
+        </section>
+        <section class="card">
+          <h3>Partie libre</h3>
+          <p>
+            10 joueurs au hasard.
+            @if (bestScore()) { Meilleur score : <strong>{{ bestScore() }}</strong> }
+          </p>
+          <div class="modes" role="group" aria-label="Difficulté">
+            <button type="button" class="line" [attr.aria-pressed]="famousOnly()" (click)="setMode(true)">
+              Facile
+            </button>
+            <button type="button" class="line" [attr.aria-pressed]="!famousOnly()" (click)="setMode(false)">
+              Difficile (×1,5)
+            </button>
+          </div>
+          <button type="button" class="hot" (click)="startGame()">Jouer</button>
+        </section>
+      </div>
     </div>
   }
 </main>
