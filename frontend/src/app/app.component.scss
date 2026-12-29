@@ -51,38 +51,6 @@ main {
   padding: 1.1rem var(--gutter) 1.5rem;
 }
 
-.hot,
-.line {
-  min-height: 44px;
-  padding: 0.5rem 1.4rem;
-  border: 2px solid var(--accent);
-  border-radius: 99px;
-  background: var(--accent);
-  color: var(--ink);
-  font-size: 1.06rem;
-  font-weight: 700;
-  font-family: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    filter: brightness(1.1);
-  }
-}
-
-.line {
-  padding: 0.4rem 1.1rem;
-  border-color: #fff;
-  background: var(--panel);
-  color: #fff;
-  font-size: 1rem;
-
-  &[aria-pressed='true'] {
-    background: #fff;
-    color: var(--ink);
-  }
-}
-
 #score,
 .progress {
   display: flex;
@@ -314,6 +282,7 @@ input {
 
 #final-score {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 1rem;
   margin: auto 0;
@@ -321,6 +290,10 @@ input {
 
   h2 {
     font-size: 2.4rem;
+  }
+
+  .actions {
+    justify-content: center;
   }
 }
 
@@ -405,10 +378,6 @@ input {
 
   #dock {
     padding: 0.7rem;
-  }
-
-  .hot {
-    padding-inline: 1.1rem;
   }
 
   #daily-recap {

@@ -1,0 +1,43 @@
+<section id="leaderboard">
+  <h3>Classement du jour</h3>
+  @if (leaderboard(); as board) {
+    @if (!ranked()) {
+      <form (submit)="$event.preventDefault(); submit()">
+        <input
+          type="text"
+          aria-label="Ton pseudo"
+          placeholder="Ton pseudo"
+          autocomplete="nickname"
+          maxlength="20"
+          spellcheck="false"
+          enterkeyhint="send"
+          [value]="pseudo()"
+          (input)="onPseudoInput($event)"
+        />
+        <button type="submit" class="hot" [disabled]="sending()">Participer</button>
+      </form>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+    }
+    @if (board.entries.length) {
+      <ol>
+        @for (entry of board.entries; track $index) {
+          <li [class.mine]="entry.mine">
+            <span class="rank">{{ entry.rank }}</span>
+            <span class="pseudo">{{ entry.pseudo }}</span>
+            <strong>{{ entry.points }}</strong>
+          </li>
+        }
+      </ol>
+      <p>{{ board.players }} {{ board.players > 1 ? 'joueurs classés' : 'joueur classé' }}</p>
+    } @else {
+      <p>Personne n'est encore classé aujourd'hui.</p>
+    }
+  } @else if (loadFailed()) {
+    <p class="error" role="alert">Le classement est indisponible.</p>
+    <button type="button" class="hot" (click)="load()">Réessayer</button>
+  } @else {
+    <p role="status">Chargement…</p>
+  }
+</section>

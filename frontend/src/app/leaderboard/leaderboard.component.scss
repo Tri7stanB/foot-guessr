@@ -1,0 +1,81 @@
+:host {
+  width: 100%;
+  max-width: 520px;
+}
+
+section {
+  display: grid;
+  // Sans minimum à 0, le champ du pseudo élargirait la page sur un petit téléphone
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  padding: 1.2rem;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+}
+
+h3 {
+  margin: 0;
+  font: 800 1.8rem/1 var(--display);
+}
+
+p {
+  margin: 0;
+}
+
+.error {
+  color: #b00020;
+  font-weight: 700;
+}
+
+form {
+  display: flex;
+  gap: 0.6rem;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 1.1rem;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+:focus-visible {
+  outline-color: var(--ink);
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.mine {
+  background: var(--accent);
+  font-weight: 700;
+}
+
+.pseudo {
+  overflow-wrap: anywhere;
+}
+
+.rank,
+strong {
+  font: 800 1.4rem/1 var(--display);
+}

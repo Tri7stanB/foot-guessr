@@ -22,7 +22,7 @@ import java.util.Random;
 public class GameService {
 
     static final int DAILY_PLAYERS = 5;
-    private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
+    static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
     private final PlayerRepository playerRepository;
 

@@ -114,6 +114,7 @@
             </li>
           }
         </ul>
+        <app-leaderboard [date]="challenge.date" [points]="totalScore()" />
       } @else {
         <p>{{ newRecord() ? 'Nouveau record !' : 'Meilleur score : ' + bestScore() }}</p>
       }

@@ -13,6 +13,7 @@ import {
 import { BestScoreService } from './core/services/best-score.service';
 import { DailyProgressService } from './core/services/daily-progress.service';
 import { PlayerService } from './core/services/player.service';
+import { LeaderboardComponent } from './leaderboard/leaderboard.component';
 import { PitchComponent } from './pitch/pitch.component';
 
 const ROUNDS_PER_GAME = 10;
@@ -21,7 +22,7 @@ const MAX_DRAWS = 10;
 
 @Component({
   selector: 'app-root',
-  imports: [PitchComponent],
+  imports: [LeaderboardComponent, PitchComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
