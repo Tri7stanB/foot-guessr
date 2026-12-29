@@ -28,3 +28,47 @@ body {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
+
+/* Boutons, communs à tous les composants */
+.hot,
+.line {
+  min-height: 44px;
+  padding: 0.5rem 1.4rem;
+  border: 2px solid var(--accent);
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 1.06rem;
+  font-weight: 700;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.1);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.line {
+  padding: 0.4rem 1.1rem;
+  border-color: #fff;
+  background: var(--panel);
+  color: #fff;
+  font-size: 1rem;
+
+  &[aria-pressed='true'] {
+    background: #fff;
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 639px) {
+  .hot {
+    padding-inline: 1.1rem;
+  }
+}
