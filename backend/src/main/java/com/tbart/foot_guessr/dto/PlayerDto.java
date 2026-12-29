@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record PlayerDto(
+        String wikidataId,
         String name,
         LocalDate birthDate,
         String nationality,
@@ -19,6 +20,7 @@ public record PlayerDto(
                 : player.getCareer().stream().map(CareerStepDto::from).toList();
 
         return new PlayerDto(
+                player.getWikidataId(),
                 player.getName(),
                 player.getBirthDate(),
                 player.getNationality(),

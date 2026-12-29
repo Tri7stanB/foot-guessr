@@ -13,6 +13,8 @@ import java.util.List;
 public interface PlayerRepository extends JpaRepository<Player, Long> {
     Player findPlayerById(Long id);
 
+    boolean existsByWikidataId(String wikidataId);
+
     // Mode "connus" : seuls les joueurs retenus lors de la sélection manuelle
     long countByFamousTrue();
 

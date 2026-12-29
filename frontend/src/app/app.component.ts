@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { Subscription } from 'rxjs';
 
 import { formatCountdown, shareText } from './core/daily';
-import { DailyChallenge, Player } from './core/models';
+import { DailyChallenge, Player, PlayerStats } from './core/models';
 import {
   INFO_COSTS,
   WRONG_GUESS_COST,
@@ -69,6 +69,12 @@ export class AppComponent {
   readonly newRecord = signal(false);
   /** Points gagnés sur la manche, ou null tant qu'elle n'est pas terminée. */
   readonly roundScore = signal<number | null>(null);
+  /** Résultats de tous les joueurs sur ce footballeur, une fois la manche terminée. */
+  readonly stats = signal<PlayerStats | null>(null);
+  /** Moyenne ramenée au barème du mode, pour être comparable aux points de la manche. */
+  readonly averageScore = computed(() =>
+    applyMode(Math.round(this.stats()?.average ?? 0), this.noMultiplier()),
+  );
   readonly bestScore = this.bestScoreService.bestScore;
 
   /** Une pastille par joueur de la partie : son score, ou son numéro s'il reste à jouer. */
@@ -269,12 +275,33 @@ export class AppComponent {
     this.infos.set(new Set<string>());
     this.wrongGuesses.set(new Set<string>());
     this.roundScore.set(null);
+    this.stats.set(null);
   }
 
-  private endRound(score: number): void {
+  /** `basePoints` : points avant le multiplicateur, pour une moyenne commune aux deux modes. */
+  private endRound(basePoints: number): void {
+    const score = applyMode(basePoints, this.noMultiplier());
+    this.sendScore(basePoints);
     this.roundScore.set(score);
     this.totalScore.update((total) => total + score);
     this.scores.update((scores) => [...scores, score]);
+  }
+
+  /** La moyenne est un bonus : si l'envoi échoue, la partie continue sans elle. */
+  private sendScore(points: number): void {
+    const player = this.player();
+    if (!player) {
+      return;
+    }
+    // Pas d'annulation au passage à la manche suivante : le score serait perdu.
+    this.playerService.submitScore(player.wikidataId, points).subscribe({
+      next: (stats) => {
+        if (this.player() === player) {
+          this.stats.set(stats);
+        }
+      },
+      error: () => {},
+    });
   }
 
   onGuessInput(event: Event): void {
@@ -290,8 +317,7 @@ export class AppComponent {
     }
 
     if (this.acceptedAnswers(currentPlayer.name).includes(answer)) {
-      const score = this.pointsToWin();
-      this.endRound(score);
+      this.endRound(this.basePoints());
       this.verification.set('Bonne réponse');
     } else if (this.wrongGuesses().has(answer)) {
       this.verification.set('Déjà proposé');
