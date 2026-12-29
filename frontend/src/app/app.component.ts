@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 
-import { formatCountdown, scoreSquare, shareText } from './core/daily';
+import { formatCountdown, shareText } from './core/daily';
 import { DailyChallenge, Player } from './core/models';
 import {
   INFO_COSTS,
@@ -13,6 +13,7 @@ import {
 import { BestScoreService } from './core/services/best-score.service';
 import { DailyProgressService } from './core/services/daily-progress.service';
 import { PlayerService } from './core/services/player.service';
+import { PitchComponent } from './pitch/pitch.component';
 
 const ROUNDS_PER_GAME = 10;
 /** Nombre de tirages tentés pour éviter de retomber sur un joueur déjà vu dans la partie. */
@@ -20,7 +21,7 @@ const MAX_DRAWS = 10;
 
 @Component({
   selector: 'app-root',
-  imports: [],
+  imports: [PitchComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
@@ -31,6 +32,11 @@ export class AppComponent {
   private readonly dailyProgress = inject(DailyProgressService);
 
   readonly infoCosts = INFO_COSTS;
+  readonly infoFields = [
+    { key: 'position', label: 'Poste' },
+    { key: 'nationality', label: 'Nationalité' },
+    { key: 'birthDate', label: 'Naissance' },
+  ] as const;
 
   readonly player = signal<Player | null>(null);
   readonly error = signal<string | null>(null);
@@ -46,7 +52,8 @@ export class AppComponent {
   /** Défi du jour affiché (en cours ou terminé), ou null en partie libre. */
   readonly daily = signal<DailyChallenge | null>(null);
   readonly roundsPerGame = computed(() => this.daily()?.players.length ?? ROUNDS_PER_GAME);
-  readonly dailyScores = signal<number[]>([]);
+  /** Points de chaque manche terminée de la partie. */
+  readonly scores = signal<number[]>([]);
   readonly shareMessage = signal<string | null>(null);
   private readonly nextDailyAt = signal(0);
   private readonly now = signal(Date.now());
@@ -55,7 +62,6 @@ export class AppComponent {
     const remaining = this.nextDailyAt() - this.now();
     return remaining > 0 ? formatCountdown(remaining) : null;
   });
-  readonly scoreSquare = scoreSquare;
 
   readonly gameState = signal<'idle' | 'playing' | 'finished'>('idle');
   readonly round = signal(0);
@@ -64,6 +70,17 @@ export class AppComponent {
   /** Points gagnés sur la manche, ou null tant qu'elle n'est pas terminée. */
   readonly roundScore = signal<number | null>(null);
   readonly bestScore = this.bestScoreService.bestScore;
+
+  /** Une pastille par joueur de la partie : son score, ou son numéro s'il reste à jouer. */
+  readonly pips = computed(() =>
+    Array.from({ length: this.roundsPerGame() }, (_, i) => {
+      const score = this.scores()[i];
+      if (score !== undefined) {
+        return { text: score, state: score > 0 ? 'won' : 'lost' };
+      }
+      return { text: i + 1, state: i === this.round() - 1 ? 'current' : '' };
+    }),
+  );
 
   /** Points restants avant le multiplicateur : l'unité des coûts affichés sur les boutons. */
   readonly basePoints = computed(() =>
@@ -97,7 +114,7 @@ export class AppComponent {
         this.dailyProgress.save({
           date: daily.date,
           round: this.round(),
-          scores: this.dailyScores(),
+          scores: this.scores(),
           infos: [...this.infos()],
           wrongGuesses: [...this.wrongGuesses()],
           finished: this.gameState() === 'finished',
@@ -134,7 +151,7 @@ export class AppComponent {
     this.now.set(Date.now());
     this.nextDailyAt.set(Date.now() + daily.secondsUntilNext * 1000);
     this.round.set(round);
-    this.dailyScores.set(scores);
+    this.scores.set(scores);
     this.totalScore.set(scores.reduce((sum, score) => sum + score, 0));
 
     if (progress?.finished) {
@@ -153,7 +170,7 @@ export class AppComponent {
     if (!daily) {
       return;
     }
-    const text = shareText(daily.date, this.dailyScores(), location.origin);
+    const text = shareText(daily.date, this.scores(), location.origin);
     try {
       await navigator.clipboard.writeText(text);
       this.shareMessage.set('Résultat copié !');
@@ -166,6 +183,7 @@ export class AppComponent {
   startGame(): void {
     this.daily.set(null);
     this.seenPlayers.clear();
+    this.scores.set([]);
     this.totalScore.set(0);
     this.newRecord.set(false);
     this.round.set(1);
@@ -185,6 +203,8 @@ export class AppComponent {
     if (this.roundScore() === null) {
       return;
     }
+    // Sur téléphone, on quitte souvent la manche tout en bas du terrain.
+    window.scrollTo({ top: 0 });
     const daily = this.daily();
     if (this.round() < this.roundsPerGame()) {
       this.round.update((round) => round + 1);
@@ -254,9 +274,7 @@ export class AppComponent {
   private endRound(score: number): void {
     this.roundScore.set(score);
     this.totalScore.update((total) => total + score);
-    if (this.daily()) {
-      this.dailyScores.update((scores) => [...scores, score]);
-    }
+    this.scores.update((scores) => [...scores, score]);
   }
 
   onGuessInput(event: Event): void {
@@ -308,9 +326,21 @@ export class AppComponent {
       .replace(/æ/g, 'ae');
   }
 
-  /** Le premier club est offert, et tout est dévoilé une fois la manche terminée. */
+  /** Tout est dévoilé une fois la manche terminée. */
   isInfoRevealed(info: string): boolean {
-    return this.roundScore() !== null || info === 'club-0' || this.infos().has(info);
+    return this.roundScore() !== null || this.infos().has(info);
+  }
+
+  /** Nouvelle fonction à chaque indice, pour que le terrain se redessine. */
+  readonly isClubRevealed = computed(() => {
+    const infos = this.infos();
+    const finished = this.roundScore() !== null;
+    return (index: number) => finished || index === 0 || infos.has(`club-${index}`);
+  });
+
+  infoValue(player: Player, key: keyof typeof INFO_COSTS): string {
+    // '1989-07-16' -> '16/07/1989'
+    return key === 'birthDate' ? player.birthDate.split('-').reverse().join('/') : player[key];
   }
 
   revealInfo(info: string): void {
